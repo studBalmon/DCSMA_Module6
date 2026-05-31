@@ -1,0 +1,15 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Run Nobel Prize API" type="Application" factoryName="Application">
+    <option name="MAIN_CLASS_NAME" value="io.ktor.server.netty.EngineMain" />
+    <module name="4NobelPrizeAPI.main" />
+    <envs>
+      <env name="DB_JDBC_URL" value="jdbc:postgresql://ep-twilight-leaf-alp90dcf.c-3.eu-central-1.aws.neon.tech/neondb?sslmode=require" />
+      <env name="DB_USER" value="neondb_owner" />
+      <env name="DB_PASSWORD" value="npg_DAWFR61dTCxh" />
+      <env name="JWT_SECRET" value="nobel-prize-api-secret-key-12345678" />
+    </envs>
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

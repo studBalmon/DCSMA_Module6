@@ -1,0 +1,186 @@
+openapi: "3.1.0"
+info:
+  title: Nobel Prize API
+  description: API for browsing Nobel Prizes with JWT authentication and personal favorites
+  version: "1.0.0"
+servers:
+  - url: http://localhost:8080
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, example: admin }
+        password: { type: string, example: admin123 }
+    LoginResponse:
+      type: object
+      properties:
+        token: { type: string }
+    Laureate:
+      type: object
+      properties:
+        id: { type: integer }
+        fullName: { type: string }
+        portion: { type: string }
+        motivation: { type: string }
+        portraitUrl: { type: string }
+    NobelPrize:
+      type: object
+      properties:
+        id: { type: integer }
+        awardYear: { type: string }
+        category: { type: string }
+        fullName: { type: string }
+        motivation: { type: string }
+        detailLink: { type: string }
+        laureates:
+          type: array
+          items: { $ref: '#/components/schemas/Laureate' }
+    UserResponse:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        role: { type: string }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+
+paths:
+  /auth/login:
+    post:
+      summary: Authenticate and receive JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        "200":
+          description: JWT token
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResponse' }
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /prizes:
+    get:
+      summary: List all Nobel Prizes (cached from Nobel API)
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          description: List of prizes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NobelPrize' }
+        "401": { description: Unauthorized }
+
+  /prizes/{year}/{category}:
+    get:
+      summary: Get a specific prize by year and category
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: year
+          required: true
+          schema: { type: string, example: "2023" }
+        - in: path
+          name: category
+          required: true
+          schema: { type: string, example: Physics }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NobelPrize' }
+        "404":
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /prizes/{year}/{category}/laureates:
+    get:
+      summary: Get laureates of a specific prize
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: year
+          required: true
+          schema: { type: string }
+        - in: path
+          name: category
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Laureate' }
+        "404":
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /users/me:
+    get:
+      summary: Get current user profile
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UserResponse' }
+
+  /users/me/prizes:
+    get:
+      summary: Get user's favorite prizes
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NobelPrize' }
+
+  /users/me/prizes/{prizeId}:
+    post:
+      summary: Add a prize to favorites
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: prizeId
+          required: true
+          schema: { type: integer }
+      responses:
+        "201": { description: Added }
+        "404":
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      summary: Remove a prize from favorites
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: prizeId
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Removed }
